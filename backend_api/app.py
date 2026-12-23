@@ -1,7 +1,8 @@
-"""Run from repository root: uvicorn backend_api.app:app --host 127.0.0.1."""
+"""Run from repository root: uvicorn backend_api.app:app --host 127.0.0.1 --port 8937."""
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,11 +14,16 @@ from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPE
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from backend_api.worker import DEFAULT_DPI, upload_format
+
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = os.environ.get('OMR_API_TOKEN', '')
 if len(TOKEN) < 24:
     raise RuntimeError('Set OMR_API_TOKEN to a random string of at least 24 characters')
-ORIGINS = os.environ.get('OMR_ALLOWED_ORIGINS', 'http://localhost:5173').split(',')
+# Exact browser origins allowed to call this local API: the local web OMR dev server and the hosted web OMR.
+# https://pragament.github.io stays until the old GitHub Pages address is confirmed retired.
+DEFAULT_ORIGINS = 'http://localhost:5173,https://omr.technikh.com,https://pragament.github.io'
+ORIGINS = [o.strip() for o in os.environ.get('OMR_ALLOWED_ORIGINS', DEFAULT_ORIGINS).split(',') if o.strip()]
 app = FastAPI(title='Local OMR API')
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=['GET', 'POST', 'DELETE'],
                    allow_headers=['Authorization', 'Content-Type'])
@@ -41,7 +47,9 @@ work = tempfile.TemporaryDirectory(prefix='omr-api-')
 
 
 def templates():
-    return {p.parent.name: p for p in (ROOT / 'samples').glob('*/template.json')}
+    catalog = {p.parent.name: p for p in (ROOT / 'samples').glob('*/template.json')}
+    catalog.update({p.parent.name: p for p in (ROOT / 'templates').glob('*/template.json')})
+    return catalog
 
 
 @app.get('/health', dependencies=[Depends(authorize)])
@@ -51,7 +59,29 @@ def health():
 
 @app.get('/templates', dependencies=[Depends(authorize)])
 def list_templates():
-    return list(templates())
+    return sorted(templates())
+
+
+@app.get('/templates/{name}', dependencies=[Depends(authorize)])
+def get_template(name: str):
+    path = templates().get(name)
+    if path is None:
+        raise HTTPException(404, 'Template not found')
+    return FileResponse(path, media_type='application/json')
+
+
+@app.get('/templates/{name}/blank', dependencies=[Depends(authorize)])
+def get_blank_sheet(name: str):
+    template = templates().get(name)
+    if template is not None:
+        for filename in ('blank.pdf', 'blank.png', 'blank.jpg'):
+            path = template.with_name(filename)
+            if path.is_file():
+                return FileResponse(path)
+        # The bundled Pragathi reference was verified as a blank in the API tests.
+        if name == 'pragathi_200q' and template.with_name('reference.png').is_file():
+            return FileResponse(template.with_name('reference.png'), media_type='image/png')
+    raise HTTPException(404, 'No printable blank sheet is embedded for this template')
 
 
 def execute(job_id, template, dpi):
@@ -59,7 +89,7 @@ def execute(job_id, template, dpi):
     folder = job['folder']
     try:
         with (folder / 'worker.log').open('w') as log:
-            result = subprocess.run([sys.executable, '-m', 'backend_api.worker', str(folder / 'input.pdf'),
+            result = subprocess.run([sys.executable, '-m', 'backend_api.worker', str(folder / 'input'),
                                      str(template), str(folder), str(dpi)], cwd=ROOT,
                                     stdout=log, stderr=log, timeout=900,
                                     env={**os.environ, 'MPLBACKEND': 'Agg', 'OMR_HEADLESS': '1',
@@ -73,8 +103,9 @@ def execute(job_id, template, dpi):
 
 @app.post('/jobs', dependencies=[Depends(authorize)], status_code=202)
 async def create_job(background: BackgroundTasks, pdf: UploadFile = File(...),
-                     template: str = Form(...), dpi: int = Form(200)):
-    if template not in templates() or not 100 <= dpi <= 300:
+                     template: str = Form(...), dpi: int = Form(DEFAULT_DPI)):
+    template_path = templates().get(template)
+    if template_path is None or not 100 <= dpi <= 300:
         raise HTTPException(400, 'Select an available template and DPI between 100 and 300')
     with lock:
         if any(j['status'] == 'running' for j in jobs.values()):
@@ -84,22 +115,25 @@ async def create_job(background: BackgroundTasks, pdf: UploadFile = File(...),
         folder.mkdir()
         jobs[job_id] = {'status': 'running', 'folder': folder}
     try:
+        header = await pdf.read(8)
+        if upload_format(header) is None:
+            raise HTTPException(400, 'Upload a PDF, JPEG, or PNG')
+        await pdf.seek(0)
         size = 0
-        with (folder / 'input.pdf').open('wb') as target:
+        with (folder / 'input').open('wb') as target:
             while chunk := await pdf.read(1024 * 1024):
                 size += len(chunk)
                 if size > 50 * 1024 * 1024:
-                    raise HTTPException(413, 'PDF exceeds 50 MB')
+                    raise HTTPException(413, 'Upload exceeds 50 MB')
                 target.write(chunk)
-        with (folder / 'input.pdf').open('rb') as source:
-            if source.read(5) != b'%PDF-':
-                raise HTTPException(400, 'Upload a PDF')
-    except Exception:
-        jobs[job_id]['status'] = 'failed'
+    except BaseException:
+        with lock:
+            del jobs[job_id]
+        shutil.rmtree(folder)
         raise
     finally:
         await pdf.close()
-    background.add_task(execute, job_id, templates()[template], dpi)
+    background.add_task(execute, job_id, template_path, dpi)
     return {'id': job_id}
 
 
@@ -126,7 +160,6 @@ def image(job_id: str, page: int, kind: str):
 
 @app.delete('/jobs/{job_id}', dependencies=[Depends(authorize)])
 def delete_job(job_id: str):
-    import shutil
     job = get_job(job_id)
     if job['status'] == 'running':
         raise HTTPException(409, 'Wait for processing to finish')

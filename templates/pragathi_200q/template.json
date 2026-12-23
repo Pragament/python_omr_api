@@ -1,0 +1,169 @@
+{
+  "pageDimensions": [
+    1654,
+    2339
+  ],
+  "bubbleDimensions": [
+    23,
+    23
+  ],
+  "preProcessors": [
+    {
+      "name": "SquareCornerAlignment",
+      "options": {
+        "reference": "reference.png",
+        "maxFeatures": 2000,
+        "goodMatchPercent": 0.15,
+        "2d": true
+      }
+    }
+  ],
+  "customLabels": {
+    "Roll_no": [
+      "roll1..10"
+    ],
+    "Booklet_no": [
+      "bk1..8"
+    ]
+  },
+  "fieldBlocks": {
+    "Roll": {
+      "fieldType": "QTYPE_INT_FROM_1",
+      "origin": [
+        155,
+        273
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "roll1..10"
+      ]
+    },
+    "Booklet": {
+      "fieldType": "QTYPE_INT_FROM_1",
+      "origin": [
+        155,
+        833
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "bk1..8"
+      ]
+    },
+    "Code": {
+      "bubbleValues": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "direction": "vertical",
+      "origin": [
+        525,
+        843
+      ],
+      "bubblesGap": 40.5,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "booklet_code"
+      ]
+    },
+    "Physics_A": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        695,
+        233
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q1..35"
+      ]
+    },
+    "Physics_B": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        695,
+        1653
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q36..50"
+      ]
+    },
+    "Chemistry_A": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        925,
+        233
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q51..85"
+      ]
+    },
+    "Chemistry_B": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        925,
+        1653
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q86..100"
+      ]
+    },
+    "Botany_A": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        1155,
+        233
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q101..135"
+      ]
+    },
+    "Botany_B": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        1155,
+        1653
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q136..150"
+      ]
+    },
+    "Zoology_A": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        1385,
+        233
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q151..185"
+      ]
+    },
+    "Zoology_B": {
+      "fieldType": "QTYPE_MCQ4",
+      "origin": [
+        1385,
+        1653
+      ],
+      "bubblesGap": 40,
+      "labelsGap": 40,
+      "fieldLabels": [
+        "q186..200"
+      ]
+    }
+  }
+}
