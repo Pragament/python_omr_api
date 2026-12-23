@@ -1,10 +1,11 @@
 import json
 import os
 from copy import deepcopy
+from pathlib import Path
 
 from freezegun import freeze_time
 
-from main import entry_point_for_args
+from src.entry import entry_point
 
 FROZEN_TIMESTAMP = "1970-01-01"
 
@@ -30,7 +31,7 @@ def run_entry_point(input_path, output_dir):
         "silent": True,
     }
     with freeze_time(FROZEN_TIMESTAMP):
-        entry_point_for_args(args)
+        entry_point(Path(input_path), args)
 
 
 def write_modified(modify_content, boilerplate, sample_json_path):

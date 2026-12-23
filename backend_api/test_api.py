@@ -28,7 +28,7 @@ def preflight(origin):
 
 
 def test_default_origins_allow_hosted_web_omr_only_exactly():
-    for origin in ['https://omr.technikh.com', 'https://pragament.github.io']:
+    for origin in ['https://omr.technikh.com', 'https://omr.dev.technikh.com', 'https://pragament.github.io']:
         response = preflight(origin)
         assert response.status_code == 200
         assert response.headers['access-control-allow-origin'] == origin

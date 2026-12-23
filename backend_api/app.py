@@ -1,4 +1,4 @@
-"""Run from repository root: uvicorn backend_api.app:app --host 127.0.0.1 --port 8937."""
+"""Run from repository root: uvicorn backend_api.app:app --host 127.0.0.1 --port 8000."""
 import json
 import os
 import secrets
@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TOKEN = os.environ.get('OMR_API_TOKEN', '')
 if len(TOKEN) < 24:
     raise RuntimeError('Set OMR_API_TOKEN to a random string of at least 24 characters')
-# Exact browser origins allowed to call this local API: the local web OMR dev server and the hosted web OMR.
+# Exact browser origins allowed to call this local API: the local web OMR dev server and the hosted live and dev web OMR.
 # https://pragament.github.io stays until the old GitHub Pages address is confirmed retired.
-DEFAULT_ORIGINS = 'http://localhost:5173,https://omr.technikh.com,https://pragament.github.io'
+DEFAULT_ORIGINS = 'http://localhost:5173,https://omr.technikh.com,https://omr.dev.technikh.com,https://pragament.github.io'
 ORIGINS = [o.strip() for o in os.environ.get('OMR_ALLOWED_ORIGINS', DEFAULT_ORIGINS).split(',') if o.strip()]
 app = FastAPI(title='Local OMR API')
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=['GET', 'POST', 'DELETE'],

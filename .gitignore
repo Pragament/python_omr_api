@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Scans of real sheets and engine test output: never commit
+private-scans/
+outputs/
