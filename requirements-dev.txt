@@ -1,0 +1,3 @@
+-r backend_api/requirements.txt
+freezegun>=1.5
+pytest-mock>=3.14
